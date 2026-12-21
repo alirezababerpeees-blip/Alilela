@@ -6,11 +6,13 @@ workflows:
 
     environment:
       xcode: 27.1
-      java: 8
 
     scripts:
       - name: Build APK
         script: |
+          export JAVA_HOME=/Library/Java/JavaVirtualMachines/zulu-8.jdk/Contents/Home
+          export PATH="$JAVA_HOME/bin:$PATH"
+          java -version
           chmod +x gradlew
           ./gradlew assembleDebug
 
