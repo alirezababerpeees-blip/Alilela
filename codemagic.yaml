@@ -8,19 +8,69 @@ workflows:
       java: 17
 
     scripts:
-      - name: Check Java
+      - name: Prepare project
         script: |
+          set -e
+
+          echo "Checking project location..."
+
+          if [ -f "./gradlew" ]; then
+            PROJECT_DIR="$PWD"
+            echo "Project found in repository root."
+          else
+            echo "Searching for project ZIP..."
+
+            ZIP_FILE=$(find . -maxdepth 3 -type f -iname "*.zip" | head -n 1)
+
+            if [ -z "$ZIP_FILE" ]; then
+              echo "ERROR: No project ZIP found."
+              find . -maxdepth 4 -type f
+              exit 1
+            fi
+
+            echo "Found archive: $ZIP_FILE"
+
+            mkdir -p .build_src
+            unzip -o "$ZIP_FILE" -d .build_src
+
+            GRADLEW_PATH=$(find "$PWD/.build_src" -type f -name gradlew | head -n 1)
+
+            if [ -z "$GRADLEW_PATH" ]; then
+              echo "ERROR: gradlew not found after extraction."
+              find .build_src -maxdepth 6 -type f
+              exit 1
+            fi
+
+            PROJECT_DIR=$(dirname "$GRADLEW_PATH")
+          fi
+
+          echo "Project directory: $PROJECT_DIR"
+
+          test -f "$PROJECT_DIR/app/src/main/assets/index.html"
+          test -f "$PROJECT_DIR/app/build.gradle"
+
+          echo "Project files verified."
+
+          echo "$PROJECT_DIR" > .clinic_project_path
+
+      - name: Build Android APK
+        script: |
+          set -e
+
+          PROJECT_DIR=$(cat .clinic_project_path)
+          cd "$PROJECT_DIR"
+
+          chmod +x ./gradlew
+
           java -version
 
-      - name: Verify project
-        script: |
-          test -f app/src/main/assets/index.html
-          test -f app/src/main/java/ir/hoseinipour/clinic/MainActivity.java
+          ./gradlew --version
 
-      - name: Build APK
-        script: |
-          chmod +x ./gradlew
           ./gradlew --no-daemon clean assembleDebug
 
+          echo "APK build completed."
+
+          find app/build/outputs/apk -type f -name "*.apk"
+
     artifacts:
-      - app/build/outputs/apk/debug/*.apk
+      - "**/app/build/outputs/apk/debug/*.apk"
