@@ -1,26 +1,26 @@
 
 workflows:
   android-workflow:
-    name: Build Android APK
+    name: Hoseinipour Clinic Pro
     max_build_duration: 60
 
     environment:
-      java: 1.8
+      java: 17
 
     scripts:
-      - name: Extract and build APK
+      - name: Check Java
         script: |
-          unzip -q HoseinipourClinic_Project.zip -d extracted
-          GRADLEW_PATH=$(find extracted -type f -name gradlew | head -n 1)
+          java -version
 
-          if [ -z "$GRADLEW_PATH" ]; then
-            echo "ERROR: gradlew not found in ZIP"
-            exit 1
-          fi
+      - name: Verify project
+        script: |
+          test -f app/src/main/assets/index.html
+          test -f app/src/main/java/ir/hoseinipour/clinic/MainActivity.java
 
-          cd "$(dirname "$GRADLEW_PATH")"
-          chmod +x gradlew
-          ./gradlew assembleDebug
+      - name: Build APK
+        script: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon clean assembleDebug
 
     artifacts:
-      - "**/build/outputs/apk/debug/*.apk"
+      - app/build/outputs/apk/debug/*.apk
